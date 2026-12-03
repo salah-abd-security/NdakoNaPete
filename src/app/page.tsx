@@ -1,0 +1,58 @@
+import { supabase } from "@/lib/supabase";
+import PropertyCard from "@/components/PropertyCard";
+import { AMENITIES, COMMUNES, TYPES } from "@/lib/constants";
+import { frError } from "@/lib/errors";
+import ErrorBox from "@/components/ErrorBox";
+import type { Property } from "@/lib/types";
+import { HEROES, randomStart } from "@/lib/hero";
+import HeroSlides from "@/components/HeroSlides";
+export const dynamic = "force-dynamic";
+export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const sp = await searchParams;
+  let qy = supabase.from("properties").select("*").eq("status", "published").gt("expires_at", new Date().toISOString());
+  if (sp.transaction) qy = qy.eq("transaction", sp.transaction);
+  if (sp.commune) qy = qy.eq("commune", sp.commune);
+  if (sp.type) qy = qy.eq("type", sp.type);
+  if (Number(sp.min) > 0) qy = qy.gte("price_usd", Number(sp.min));
+  if (Number(sp.max) > 0) qy = qy.lte("price_usd", Number(sp.max));
+  if (Number(sp.beds) > 0) qy = qy.gte("bedrooms", Number(sp.beds));
+  if (sp.eq) qy = qy.contains("amenities", [sp.eq]);
+  const q = (sp.q ?? "").replace(/[%,()*\\]/g, "").trim();
+  if (q) qy = qy.or(`title.ilike.%${q}%,quartier.ilike.%${q}%,repere.ilike.%${q}%`);
+  const ordered = sp.sort === "prix_asc" ? qy.order("price_usd", { ascending: true }) : sp.sort === "prix_desc" ? qy.order("price_usd", { ascending: false }) : qy.order("created_at", { ascending: false });
+  const { data, error } = await ordered.limit(48);
+  const list = (data ?? []) as Property[];
+  return (
+    <>
+      <section className="hero">
+      <HeroSlides ids={HEROES} start={randomStart()} /><div className="wrap">
+        <p className="greet">Bonjour</p>
+        <h1>Trouvez votre logement idéal à Kinshasa</h1>
+        <p className="sub">Maisons, appartements, parcelles et locaux à louer ou à acheter.</p>
+        <form className="search" action="/">
+          <input name="q" defaultValue={sp.q} placeholder="Commune, quartier, mot-clé…" aria-label="Rechercher" />
+          <select name="transaction" defaultValue={sp.transaction ?? ""} aria-label="Location ou vente"><option value="">Location et vente</option><option value="location">Location</option><option value="vente">Vente</option></select>
+          <select name="commune" defaultValue={sp.commune ?? ""} aria-label="Commune"><option value="">Toutes les communes</option>{COMMUNES.map((c) => <option key={c}>{c}</option>)}</select>
+          <select name="type" defaultValue={sp.type ?? ""} aria-label="Type de bien"><option value="">Tous les types</option>{TYPES.map((t) => <option key={t}>{t}</option>)}</select>
+          <input name="max" type="number" min="0" defaultValue={sp.max} placeholder="Prix max ($)" aria-label="Prix maximum en dollars" />
+          <button className="btn">Rechercher</button>
+          <details className="more" open={!!(sp.min || sp.beds || sp.eq || sp.sort)}>
+            <summary>Plus de filtres</summary>
+            <div className="moregrid">
+              <input name="min" type="number" min="0" defaultValue={sp.min} placeholder="Prix min ($)" aria-label="Prix minimum en dollars" />
+              <input name="beds" type="number" min="0" defaultValue={sp.beds} placeholder="Chambres (min.)" aria-label="Nombre minimum de chambres" />
+              <select name="eq" defaultValue={sp.eq ?? ""} aria-label="Équipement"><option value="">Tous équipements</option>{AMENITIES.map((x) => <option key={x}>{x}</option>)}</select>
+              <select name="sort" defaultValue={sp.sort ?? ""} aria-label="Tri"><option value="">Plus récentes</option><option value="prix_asc">Prix croissant</option><option value="prix_desc">Prix décroissant</option></select>
+            </div>
+          </details>
+        </form>
+      </div></section>
+      <div className="wrap">
+        <h2>Biens récents</h2>
+        {error && <ErrorBox e={frError(error)} />}
+        {!error && list.length === 0 && <p className="mut">Aucune annonce ne correspond pour le moment.</p>}
+        <div className="grid">{list.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
+      </div>
+    </>
+  );
+}
