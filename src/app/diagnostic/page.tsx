@@ -16,6 +16,8 @@ export default function Diagnostic() {
       await t("Connexion à Supabase et table properties", () => supabase.from("properties").select("id").limit(1), "OK");
       await t("Colonnes de la version 1.4 (script 0002)", () => supabase.from("properties").select("guarantee_months,amenities").limit(1), "OK");
       await t("Colonnes de la version 1.5 (script 0003)", () => supabase.from("properties").select("expires_at").limit(1), "OK");
+      await t("Colonnes et rôle de modération de la version 1.7 (script 0004)", () => supabase.from("moderators").select("user_id").limit(1), "OK");
+      await t("Colonne reject_reason (script 0004)", () => supabase.from("properties").select("reject_reason").limit(1), "OK");
       await t("Table contact_requests", () => supabase.from("contact_requests").select("id").limit(1), "OK");
       await t("Table reports", () => supabase.from("reports").select("id").limit(1), "OK");
       await t("Dossier de photos property-images", () => supabase.storage.from("property-images").list("", { limit: 1 }), "OK");

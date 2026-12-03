@@ -8,9 +8,13 @@ import { resetFavs } from "@/lib/favs";
 import Logo from "./Logo";
 export default function Nav() {
   const [initial, setInitial] = useState<string | null>(null);
+  const [mod, setMod] = useState(false);
   const path = usePathname();
   useEffect(() => {
-    const set = (s: Session | null) => setInitial(s ? (s.user.email?.[0] ?? "?").toUpperCase() : null);
+    const set = (s: Session | null) => {
+      setInitial(s ? (s.user.email?.[0] ?? "?").toUpperCase() : null);
+      if (!s) setMod(false); else supabase.rpc("is_moderator").then(({ data }) => setMod(data === true));
+    };
     supabase.auth.getSession().then(({ data }) => set(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => { set(s); resetFavs(); });
     return () => data.subscription.unsubscribe();
@@ -22,7 +26,7 @@ export default function Nav() {
       <header className={"hdr " + (path === "/" ? "over" : "solid")}><div className="wrap row">
         <Link href="/" aria-label="NdakoNaPete, accueil"><Logo /></Link>
         <nav className="top" aria-label="Navigation">
-          <Link href="/">Accueil</Link><Link href="/favoris">Favoris</Link><Link href="/profil">Mes annonces</Link>
+          <Link href="/">Accueil</Link><Link href="/favoris">Favoris</Link><Link href="/profil">Mes annonces</Link>{mod && <Link href="/moderation">Modération</Link>}
           <Link href="/publier" className="btn">+ Publier une annonce</Link>
           {logged ? <Link href="/profil" className="avatar" aria-label="Mon profil">{initial}</Link> : <Link href="/connexion">Connexion</Link>}
         </nav>

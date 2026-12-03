@@ -51,3 +51,6 @@ label{display:block;font-size:13px;font-weight:700;margin-top:14px}label input,l
 .doc h2{font-size:18px;margin:22px 0 6px}.doc p,.doc li{line-height:1.6}.doc ul,.doc ol{padding-left:22px}
 .faq{border-bottom:1px solid var(--l);padding:8px 0}.faq summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}.faq p{margin:0 0 10px}
 .foot{background:var(--n);color:#D6E0F5;padding:28px 0 32px;margin-top:40px;font-size:14px}.foot nav{display:flex;flex-wrap:wrap;gap:6px 18px}.foot a{color:#fff;min-height:32px;display:inline-flex;align-items:center}.foot p{margin:14px 0 0}
+/* v1.7 */
+.badge.bad{background:#FBE4E2;color:#B3261E}
+.btn.danger{background:#fff;border:2px solid #B3261E;color:#B3261E}.btn.danger:disabled{opacity:.5}

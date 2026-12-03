@@ -22,7 +22,7 @@ export default function Page() {
       <h2>Durée de conservation</h2>
       <p>Vos données sont conservées tant que votre compte existe et tant que leur conservation sert à la modération. La durée exacte sera précisée avant le lancement public.</p>
       <h2>Vos droits</h2>
-      <p>Vous pouvez demander l’accès à vos données, leur correction ou leur suppression, y compris la suppression de votre compte, en écrivant depuis la page Contact.</p>
+      <p>Vous pouvez supprimer votre compte vous-même depuis votre profil : vos annonces, vos photos, vos favoris et les messages que vous avez envoyés sont alors effacés. Les signalements que vous avez faits sont gardés pour la modération, sans lien avec votre compte. Pour demander l’accès à vos données ou leur correction, écrivez depuis la page Contact.</p>
     </DocPage>
   );
 }

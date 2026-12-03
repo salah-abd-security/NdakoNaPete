@@ -8,7 +8,7 @@ const QA: [string, string][] = [
   ["Le bien est loué ou vendu, que faire ?", "Dans votre profil, utilisez « Marquer comme louée ou vendue ». L’annonce disparaît des recherches."],
   ["Comment signaler une fausse annonce ?", "Ouvrez la fiche, cliquez sur « Signaler l’annonce » et choisissez un motif."],
   ["Faut-il un compte pour contacter un annonceur ?", "Non. Vous pouvez appeler, écrire sur WhatsApp ou envoyer un message sans compte. Le compte sert à publier et à garder des favoris."],
-  ["Comment supprimer mon compte ou mes données ?", "Écrivez-nous depuis la page Contact. Nous traitons la demande et supprimons les données concernées."],
+  ["Comment supprimer mon compte ou mes données ?", "Dans votre profil, tout en bas, utilisez « Supprimer mon compte ». Vos annonces, vos photos, vos favoris et les messages que vous avez envoyés sont effacés. La suppression est définitive."],
 ];
 export default function Page() {
   return (
