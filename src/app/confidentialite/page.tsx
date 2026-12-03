@@ -9,6 +9,7 @@ export default function Page() {
         <li>Quand vous publiez : le contenu de l’annonce, vos photos et les numéros de téléphone ou de WhatsApp que vous choisissez d’afficher.</li>
         <li>Quand vous écrivez à un annonceur : votre nom, votre téléphone et votre message, que l’annonceur concerné peut lire.</li>
         <li>Quand vous signalez une annonce : le motif et le détail que vous saisissez.</li>
+        <li>Si vous les renseignez dans votre profil : votre nom, votre téléphone, votre WhatsApp et votre type de compte (particulier ou agence). Ils ne sont visibles que de vous et servent à préremplir vos annonces.</li>
         <li>Vos favoris, liés à votre compte.</li>
       </ul>
       <h2>Pourquoi ces données</h2>

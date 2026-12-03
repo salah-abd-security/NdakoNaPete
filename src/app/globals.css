@@ -54,3 +54,5 @@ label{display:block;font-size:13px;font-weight:700;margin-top:14px}label input,l
 /* v1.7 */
 .badge.bad{background:#FBE4E2;color:#B3261E}
 .btn.danger{background:#fff;border:2px solid #B3261E;color:#B3261E}.btn.danger:disabled{opacity:.5}
+/* v1.8 */
+.pager{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:8px 0 28px;flex-wrap:wrap}

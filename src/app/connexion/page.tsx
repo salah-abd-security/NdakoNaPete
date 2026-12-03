@@ -1,5 +1,6 @@
 "use client";
 import { FormEvent, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { frError, type AppErr } from "@/lib/errors";
@@ -28,6 +29,7 @@ export default function Connexion() {
       {info && <p className="ok-text">{info}</p>}
       <ErrorBox e={err} />
       <div className="actions"><button className="btn" disabled={busy}>{busy ? "Patientez…" : signup ? "Créer mon compte" : "Se connecter"}</button><button type="button" className="btn o" onClick={() => setSignup(!signup)}>{signup ? "J’ai déjà un compte" : "Créer un compte"}</button></div>
+      {!signup && <p style={{ marginTop: 12 }}><Link href="/mot-de-passe-oublie"><b>Mot de passe oublié ?</b></Link></p>}
     </form></div>
   );
 }

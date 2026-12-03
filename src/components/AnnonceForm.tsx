@@ -1,5 +1,5 @@
 "use client";
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AMENITIES, COMMUNES, TYPES } from "@/lib/constants";
@@ -17,6 +17,8 @@ export default function AnnonceForm({ initial }: { initial?: Property }) {
   const [type, setType] = useState(v?.type ?? TYPES[0]);
   const [tx, setTx] = useState<string>(v?.transaction ?? "location");
   const [kept, setKept] = useState<string[]>(v?.images ?? []);
+  const [pf, setPf] = useState<{ phone: string | null; whatsapp: string | null } | null>(null);
+  useEffect(() => { if (v) return; supabase.from("profiles").select("phone,whatsapp").maybeSingle().then(({ data }) => setPf(data)); }, [v]);
   const rooms = type !== "Parcelle" && type !== "Local commercial";
   const baths = type !== "Parcelle";
   const floor = ["Appartement", "Studio", "Local commercial"].includes(type);
@@ -82,8 +84,8 @@ export default function AnnonceForm({ initial }: { initial?: Property }) {
       <label>Équipements</label>
       <div className="chips">{AMENITIES.map((a) => <label key={a} className="chip-check"><input type="checkbox" name="amenities" value={a} defaultChecked={v?.amenities?.includes(a)} />{a}</label>)}</div>
       <div className="two">
-        <label>Téléphone<input name="phone" type="tel" placeholder="+243…" defaultValue={v?.phone ?? ""} /></label>
-        <label>WhatsApp<input name="whatsapp" type="tel" placeholder="+243…" defaultValue={v?.whatsapp ?? ""} /></label>
+        <label>Téléphone<input key={"p" + (pf?.phone ?? "")} name="phone" type="tel" placeholder="+243…" defaultValue={v?.phone ?? pf?.phone ?? ""} /></label>
+        <label>WhatsApp<input key={"w" + (pf?.whatsapp ?? "")} name="whatsapp" type="tel" placeholder="+243…" defaultValue={v?.whatsapp ?? pf?.whatsapp ?? ""} /></label>
       </div>
       <label>Description<textarea name="description" maxLength={2000} defaultValue={v?.description ?? ""} /></label>
       {kept.length > 0 && <div className="thumbs" style={{ marginTop: 14 }}>{kept.map((u) => (

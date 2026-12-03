@@ -26,6 +26,7 @@ export default function Diagnostic() {
       await t("Colonnes et rôle de modération de la version 1.7 (script 0004)", () => supabase.from("moderators").select("user_id").limit(1));
       await t("Colonne reject_reason (script 0004)", () => supabase.from("properties").select("reject_reason").limit(1));
       await t("Table contact_requests", () => supabase.from("contact_requests").select("id").limit(1));
+      await t("Table des profils (script 0005)", () => supabase.from("profiles").select("user_id").limit(1));
       await t("Table reports", () => supabase.from("reports").select("id").limit(1));
       await t("Dossier de photos property-images", () => supabase.storage.from("property-images").list("", { limit: 1 }));
       const { data } = await supabase.auth.getSession();

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import PropertyCard from "@/components/PropertyCard";
 import { AMENITIES, COMMUNES, TYPES } from "@/lib/constants";
@@ -9,7 +10,7 @@ import HeroSlides from "@/components/HeroSlides";
 export const dynamic = "force-dynamic";
 export default async function Home({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const sp = await searchParams;
-  let qy = supabase.from("properties").select("*").eq("status", "published").gt("expires_at", new Date().toISOString());
+  let qy = supabase.from("properties").select("*", { count: "exact" }).eq("status", "published").gt("expires_at", new Date().toISOString());
   if (sp.transaction) qy = qy.eq("transaction", sp.transaction);
   if (sp.commune) qy = qy.eq("commune", sp.commune);
   if (sp.type) qy = qy.eq("type", sp.type);
@@ -20,7 +21,11 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const q = (sp.q ?? "").replace(/[%,()*\\]/g, "").trim();
   if (q) qy = qy.or(`title.ilike.%${q}%,quartier.ilike.%${q}%,repere.ilike.%${q}%`);
   const ordered = sp.sort === "prix_asc" ? qy.order("price_usd", { ascending: true }) : sp.sort === "prix_desc" ? qy.order("price_usd", { ascending: false }) : qy.order("created_at", { ascending: false });
-  const { data, error } = await ordered.limit(48);
+  const PAGE = 24;
+  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
+  const { data, error, count } = await ordered.range((page - 1) * PAGE, page * PAGE - 1);
+  const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
+  const href = (n: number) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(sp)) if (v && k !== "page") u.set(k, v); if (n > 1) u.set("page", String(n)); const s = u.toString(); return s ? `/?${s}` : "/"; };
   const list = (data ?? []) as Property[];
   return (
     <>
@@ -49,9 +54,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
       </div></section>
       <div className="wrap">
         <h2>Biens récents</h2>
-        {error && <ErrorBox e={frError(error)} />}
+        {error?.code === "PGRST103" ? <p className="mut">Cette page n’existe pas. <Link href={href(1)}><b>Revenir à la première page</b></Link></p> : error && <ErrorBox e={frError(error)} />}
         {!error && list.length === 0 && <p className="mut">Aucune annonce ne correspond pour le moment.</p>}
         <div className="grid">{list.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
+        {pages > 1 && <nav className="pager" aria-label="Pagination">
+          {page > 1 ? <Link className="btn o" href={href(page - 1)}>Précédent</Link> : <span />}
+          <span className="mut">Page {page} sur {pages} · {count} annonces</span>
+          {page < pages ? <Link className="btn o" href={href(page + 1)}>Suivant</Link> : <span />}
+        </nav>}
       </div>
     </>
   );

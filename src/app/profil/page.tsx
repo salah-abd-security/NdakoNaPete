@@ -8,6 +8,7 @@ import { frError, type AppErr } from "@/lib/errors";
 import ErrorBox from "@/components/ErrorBox";
 import type { Property } from "@/lib/types";
 import DeleteAccount from "@/components/DeleteAccount";
+import ProfileForm from "@/components/ProfileForm";
 type Req = { id: string; name: string; phone: string; message: string; callback: boolean; status: "new" | "read" | "done"; created_at: string; property: { title: string } | null };
 const REQ_LABEL = { new: "Nouvelle", read: "Lue", done: "Traitée" };
 export default function Profil() {
@@ -37,6 +38,7 @@ export default function Profil() {
     <div className="wrap">
       <div className="panel"><h1>Mon profil</h1><p className="mut">{email}</p>{mod && <p><Link href="/moderation"><b>Ouvrir l’espace de modération</b></Link></p>}<button className="btn o" onClick={logout}>Déconnexion</button></div>
       <ErrorBox e={err} />
+      <ProfileForm />
       <h2>Mes annonces</h2>
       {list.length === 0 && <p className="mut">Vous n’avez pas encore d’annonce. <Link href="/publier"><b>Publier une annonce</b></Link></p>}
       {list.map((p) => { const [label, cls] = STATUS[p.status]; const expired = p.status !== "closed" && !!p.expires_at && new Date(p.expires_at) < new Date(); return (
