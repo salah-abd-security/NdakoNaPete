@@ -1,12 +1,15 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { price } from "@/lib/constants";
 import { frError } from "@/lib/errors";
 import type { Property } from "@/lib/types";
 import FavoriteButton from "@/components/FavoriteButton";
+import PropertyMap from "@/components/PropertyMap";
 import ContactForm from "@/components/ContactForm";
 import ReportButton from "@/components/ReportButton";
+import ViewTracker from "@/components/ViewTracker";
 import ShareButton from "@/components/ShareButton";
 import ErrorBox from "@/components/ErrorBox";
 export const dynamic = "force-dynamic";
@@ -26,6 +29,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   if (error) return <div className="wrap"><div className="panel"><h1>Annonce indisponible</h1><ErrorBox e={frError(error)} /></div></div>;
   if (!data) notFound();
   const p = data as Property;
+  const rt = ((await supabase.rpc("advertiser_rating", { uid: p.owner_id })).data as { avg_rating: number | null; n: number }[] | null)?.[0];
+  const ann = ((await supabase.rpc("get_annonceur", { uid: p.owner_id })).data as { verified: boolean }[] | null)?.[0];
   const wa = p.whatsapp?.replace(/\D/g, "");
   const msg = encodeURIComponent(`Bonjour, je suis intéressé(e) par « ${p.title} » (${price(p)}) sur NdakoNaPete.`);
   const lines = [
@@ -37,6 +42,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
   ].filter(Boolean);
   const expired = !!p.expires_at && new Date(p.expires_at) < new Date();
   return (
+    <>
+    {p.status === "published" && <ViewTracker id={p.id} ownerId={p.owner_id} />}
     <div className="wrap">
       <div className="panel" style={{ position: "relative" }}>
         {expired && <p className="err">Cette annonce a expiré. Elle n’apparaît plus dans les recherches.</p>}
@@ -50,6 +57,8 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
         {lines.length > 0 && <ul>{lines.map((l) => <li key={String(l)}>{l}</li>)}</ul>}
         {p.amenities?.length > 0 && <div className="chips">{p.amenities.map((a) => <span key={a} className="chip">{a}</span>)}</div>}
         {p.description && <p style={{ whiteSpace: "pre-wrap" }}>{p.description}</p>}
+        <p style={{ margin: "8px 0" }}>{ann?.verified && <><span className="badge ok">✓ Annonceur vérifié</span>{" "}</>}{rt && Number(rt.n) > 0 && <>★ {rt.avg_rating} ({rt.n} avis) · </>}<Link href={`/annonceur/${p.owner_id}`}><b>Voir les autres annonces de cet annonceur</b></Link></p>
+        {p.lat !== null && p.lng !== null && <div style={{ margin: "12px 0" }}><PropertyMap lat={p.lat} lng={p.lng} /><p className="mut" style={{ margin: "4px 0 0", fontSize: 13 }}>Position approximative : l’adresse exacte n’est pas affichée.</p></div>}
         <p className="mut" style={{ margin: "8px 0" }}>Publiée le {new Date(p.created_at).toLocaleDateString("fr-FR")}</p>
         <p className="warn">Ne payez rien avant d’avoir visité le bien et vérifié qui est le propriétaire.</p>
         <div className="actions">
@@ -61,5 +70,6 @@ export default async function Detail({ params }: { params: Promise<{ id: string 
       </div>
       <ContactForm propertyId={p.id} />
     </div>
+    </>
   );
 }

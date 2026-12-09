@@ -10,7 +10,7 @@ const RULES: [RegExp, string][] = [
   [/bucket not found/i, "Le dossier de photos « property-images » n’existe pas dans Supabase Storage. Exécutez le script SQL 0001_init.sql."],
   [/maximum allowed size|payload too large/i, "Une photo est trop lourde (5 Mo au maximum)."],
   [/mime type/i, "Format de photo refusé. Utilisez JPG, PNG ou WebP."],
-  [/column .* does not exist|PGRST204/i, "Une colonne manque dans Supabase. Exécutez les scripts SQL 0002, 0003 et 0004 du dossier supabase/migrations."],
+  [/column .* does not exist|PGRST204/i, "Une colonne manque dans Supabase. Exécutez les scripts SQL 0002 à 0009 du dossier supabase/migrations."],
   [/could not find the table|does not exist|PGRST205|42P01/i, "Une table manque dans Supabase. Exécutez les scripts SQL du dossier supabase/migrations (0001 puis 0002)."],
   [/row-level security|42501/i, "Action refusée par les règles de sécurité. Vérifiez que vous êtes connecté et que les scripts SQL ont été exécutés en entier."],
   [/trop de messages/i, "Trop de messages envoyés avec ce numéro. Réessayez dans une heure."],

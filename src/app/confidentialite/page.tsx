@@ -9,7 +9,11 @@ export default function Page() {
         <li>Quand vous publiez : le contenu de l’annonce, vos photos et les numéros de téléphone ou de WhatsApp que vous choisissez d’afficher.</li>
         <li>Quand vous écrivez à un annonceur : votre nom, votre téléphone et votre message, que l’annonceur concerné peut lire.</li>
         <li>Quand vous signalez une annonce : le motif et le détail que vous saisissez.</li>
-        <li>Si vous les renseignez dans votre profil : votre nom, votre téléphone, votre WhatsApp et votre type de compte (particulier ou agence). Ils ne sont visibles que de vous et servent à préremplir vos annonces.</li>
+        <li>Si vous les renseignez dans votre profil : votre nom, votre photo, votre présentation, votre téléphone, votre WhatsApp et votre type de compte (particulier ou agence). Le nom, la photo, la présentation et le type de compte s’affichent sur votre page d’annonceur tant que vous avez une annonce publiée. Le téléphone et le WhatsApp du profil restent privés ; ceux que vous mettez dans une annonce sont visibles avec elle.</li>
+        <li>Si vous laissez un avis sur un annonceur : votre note, votre commentaire et le nom de votre profil, visibles de tous sur la page de l’annonceur.</li>
+        <li>Si vous demandez le badge « annonceur vérifié » : le texte de présentation que vous écrivez, lu par la modération. Aucun document n’est demandé pour le moment.</li>
+        <li>Les vues de vos annonces, comptées par annonce et par jour, sans enregistrer qui les consulte.</li>
+        <li>Si vous placez votre bien sur la carte : une position approximative, arrondie par le site à une zone d’environ 200 mètres. Le point exact n’est jamais enregistré ni affiché.</li>
         <li>Vos favoris, liés à votre compte.</li>
       </ul>
       <h2>Pourquoi ces données</h2>

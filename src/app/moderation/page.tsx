@@ -10,9 +10,12 @@ type Rep = { id: string; reason: string; detail: string | null; created_at: stri
 const STATE_LABEL: Record<string, string> = { pending: "en attente", published: "publiée", closed: "louée ou vendue", rejected: "refusée" };
 export default function Moderation() {
   const [state, setState] = useState<"load" | "deny" | "ok">("load");
-  const [tab, setTab] = useState<"pending" | "reports">("pending");
+  const [tab, setTab] = useState<"pending" | "reports" | "reviews" | "verifs">("pending");
   const [pending, setPending] = useState<Property[]>([]);
   const [reps, setReps] = useState<Rep[]>([]);
+  const [verifs, setVerifs] = useState<{ id: string; user_id: string; note: string; created_at: string; full_name: string | null; phone: string | null; whatsapp: string | null }[]>([]);
+  const [vreasons, setVreasons] = useState<Record<string, string>>({});
+  const [revs, setRevs] = useState<{ id: string; advertiser_id: string; author_name: string | null; rating: number; comment: string | null; created_at: string }[]>([]);
   const [reasons, setReasons] = useState<Record<string, string>>({});
   const [err, setErr] = useState<AppErr | null>(null);
   const load = useCallback(async () => {
@@ -28,6 +31,15 @@ export default function Moderation() {
     const b = await supabase.from("reports").select("id,reason,detail,created_at,property:properties(id,title,status,commune,price_usd,transaction)").eq("status", "open").order("created_at", { ascending: true });
     if (b.error) return setErr(frError(b.error));
     setReps((b.data ?? []) as unknown as Rep[]);
+    const c = await supabase.from("reviews").select("id,advertiser_id,author_name,rating,comment,created_at").order("created_at", { ascending: false }).limit(50);
+    if (!c.error) setRevs(c.data ?? []);
+    const d = await supabase.from("verification_requests").select("id,user_id,note,created_at").eq("status", "pending").order("created_at", { ascending: true });
+    if (!d.error) {
+      const ids = (d.data ?? []).map((r) => r.user_id);
+      const pr = await supabase.from("profiles").select("user_id,full_name,phone,whatsapp").in("user_id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]);
+      const m = new Map((pr.data ?? []).map((x) => [x.user_id, x]));
+      setVerifs((d.data ?? []).map((r) => ({ ...r, full_name: m.get(r.user_id)?.full_name ?? null, phone: m.get(r.user_id)?.phone ?? null, whatsapp: m.get(r.user_id)?.whatsapp ?? null })));
+    }
   }, []);
   useEffect(() => { load(); }, [load]);
   async function setProp(id: string, values: Partial<Property>) {
@@ -52,6 +64,14 @@ export default function Moderation() {
     if (r.property && !(await setProp(r.property.id, { status: "rejected", reject_reason: "Annonce masquée après signalement." }))) return;
     closeReport(r.id);
   }
+  async function delReview(id: string) { const { error } = await supabase.from("reviews").delete().eq("id", id); if (error) setErr(frError(error)); else load(); }
+  async function decide(id: string, approve: boolean) {
+    const reason = (vreasons[id] ?? "").trim();
+    if (!approve && reason.length < 5) return setErr({ fr: "Indiquez le motif du refus (5 caractères au moins).", tech: "validation" });
+    setErr(null);
+    const { error } = await supabase.rpc("decide_verification", { req: id, approve, reason: approve ? null : reason });
+    if (error) setErr(frError(error)); else load();
+  }
   if (state === "load") return <div className="wrap"><p className="mut" style={{ margin: "24px 0" }}>Chargement…</p></div>;
   if (state === "deny") return <div className="wrap"><div className="panel" style={{ margin: "24px auto", maxWidth: 560 }}><h1>Modération</h1><p>Cet espace est réservé à l’équipe de modération.</p><ErrorBox e={err} /><Link className="btn o" href="/">Retour à l’accueil</Link></div></div>;
   return (
@@ -60,6 +80,8 @@ export default function Moderation() {
       <div className="actions" style={{ marginTop: 0 }}>
         <button className={"btn " + (tab === "pending" ? "" : "o")} onClick={() => setTab("pending")}>À valider ({pending.length})</button>
         <button className={"btn " + (tab === "reports" ? "" : "o")} onClick={() => setTab("reports")}>Signalements ({reps.length})</button>
+        <button className={"btn " + (tab === "reviews" ? "" : "o")} onClick={() => setTab("reviews")}>Avis ({revs.length})</button>
+        <button className={"btn " + (tab === "verifs" ? "" : "o")} onClick={() => setTab("verifs")}>Vérifications ({verifs.length})</button>
       </div>
       <ErrorBox e={err} />
       {tab === "pending" && <>
@@ -91,6 +113,28 @@ export default function Moderation() {
               {r.property && r.property.status !== "rejected" && <button className="btn danger" onClick={() => hide(r)}>Masquer l’annonce</button>}
               <button className="btn o" onClick={() => closeReport(r.id)}>Classer sans suite</button>
             </div>
+          </div>
+        ))}
+      </>}
+      {tab === "reviews" && <>
+        {revs.length === 0 && <p className="mut">Aucun avis pour le moment.</p>}
+        {revs.map((r) => (
+          <div className="panel" key={r.id}>
+            <b style={{ color: "#FF8716" }}>{"★".repeat(r.rating)}</b> <b>{r.author_name || "Utilisateur"}</b> <span className="mut">· {new Date(r.created_at).toLocaleDateString("fr-FR")} · <Link href={`/annonceur/${r.advertiser_id}`} target="_blank"><b>Page de l’annonceur</b></Link></span>
+            {r.comment && <p style={{ whiteSpace: "pre-wrap" }}>{r.comment}</p>}
+            <div className="actions"><button className="btn danger" onClick={() => delReview(r.id)}>Supprimer cet avis</button></div>
+          </div>
+        ))}
+      </>}
+      {tab === "verifs" && <>
+        {verifs.length === 0 && <p className="mut">Aucune demande de badge en attente.</p>}
+        {verifs.map((v) => (
+          <div className="panel" key={v.id}>
+            <h3 style={{ margin: "0 0 2px" }}>{v.full_name || "Sans nom"} · <Link href={`/annonceur/${v.user_id}`} target="_blank"><b>Page de l’annonceur</b></Link></h3>
+            <div className="mut">Demande du {new Date(v.created_at).toLocaleDateString("fr-FR")} · {v.phone ? <a href={`tel:${v.phone}`}>{v.phone}</a> : "pas de téléphone"}{v.whatsapp ? <> · <a href={`https://wa.me/${v.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer">WhatsApp</a></> : ""}</div>
+            <p style={{ whiteSpace: "pre-wrap" }}>{v.note}</p>
+            <label>Motif en cas de refus<input value={vreasons[v.id] ?? ""} onChange={(e) => setVreasons({ ...vreasons, [v.id]: e.target.value })} maxLength={300} /></label>
+            <div className="actions"><button className="btn" onClick={() => decide(v.id, true)}>Accorder le badge</button><button className="btn danger" onClick={() => decide(v.id, false)}>Refuser</button></div>
           </div>
         ))}
       </>}

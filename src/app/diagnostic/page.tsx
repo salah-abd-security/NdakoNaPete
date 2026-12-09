@@ -27,6 +27,15 @@ export default function Diagnostic() {
       await t("Colonne reject_reason (script 0004)", () => supabase.from("properties").select("reject_reason").limit(1));
       await t("Table contact_requests", () => supabase.from("contact_requests").select("id").limit(1));
       await t("Table des profils (script 0005)", () => supabase.from("profiles").select("user_id").limit(1));
+      await t("Colonnes du profil (script 0006)", () => supabase.from("profiles").select("avatar_url,bio,created_at").limit(1));
+      await t("Page publique d’annonceur (script 0006)", () => supabase.rpc("get_annonceur", { uid: "00000000-0000-0000-0000-000000000000" }));
+      await t("Table des avis (script 0007)", () => supabase.from("reviews").select("id").limit(1));
+      await t("Fonctions des avis (script 0007)", () => supabase.rpc("advertiser_rating", { uid: "00000000-0000-0000-0000-000000000000" }));
+      await t("Compteur de vues (script 0008)", () => supabase.from("property_views").select("property_id").limit(1));
+      await t("Demandes de badge (script 0008)", () => supabase.from("verification_requests").select("id").limit(1));
+      await t("Colonne verified du profil (script 0008)", () => supabase.from("profiles").select("verified").limit(1));
+      await t("Fonction de comptage des vues (script 0008)", () => supabase.rpc("track_view", { pid: "00000000-0000-0000-0000-000000000000" }));
+      await t("Position des biens pour la carte (script 0009)", () => supabase.from("properties").select("lat,lng").limit(1));
       await t("Table reports", () => supabase.from("reports").select("id").limit(1));
       await t("Dossier de photos property-images", () => supabase.storage.from("property-images").list("", { limit: 1 }));
       const { data } = await supabase.auth.getSession();

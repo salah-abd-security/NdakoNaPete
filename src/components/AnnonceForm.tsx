@@ -3,6 +3,8 @@ import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AMENITIES, COMMUNES, TYPES } from "@/lib/constants";
+import LocationPicker from "@/components/LocationPicker";
+import { COMMUNE_CENTERS, KIN_CENTER } from "@/lib/map";
 import { validateListing } from "@/lib/validate";
 import { compressImage } from "@/lib/image";
 import { frError, type AppErr } from "@/lib/errors";
@@ -17,6 +19,8 @@ export default function AnnonceForm({ initial }: { initial?: Property }) {
   const [type, setType] = useState(v?.type ?? TYPES[0]);
   const [tx, setTx] = useState<string>(v?.transaction ?? "location");
   const [kept, setKept] = useState<string[]>(v?.images ?? []);
+  const [commune, setCommune] = useState<string>(v?.commune ?? COMMUNES[0]);
+  const [pos, setPos] = useState<[number, number] | null>(v?.lat != null && v?.lng != null ? [v.lat, v.lng] : null);
   const [pf, setPf] = useState<{ phone: string | null; whatsapp: string | null } | null>(null);
   useEffect(() => { if (v) return; supabase.from("profiles").select("phone,whatsapp").maybeSingle().then(({ data }) => setPf(data)); }, [v]);
   const rooms = type !== "Parcelle" && type !== "Local commercial";
@@ -49,7 +53,7 @@ export default function AnnonceForm({ initial }: { initial?: Property }) {
       price_usd: num("price"), bedrooms: rooms ? num("bedrooms") : null, bathrooms: baths ? num("bathrooms") : null, area_m2: num("area"),
       floor: floor ? num("floor") : null, furnished: type === "Parcelle" ? null : furn === "oui" ? true : furn === "non" ? false : null,
       guarantee_months: tx === "location" ? num("guarantee") : null, charges: tx === "location" ? txt("charges") : null, min_lease_months: tx === "location" ? num("lease") : null,
-      amenities: fd.getAll("amenities") as string[], phone: txt("phone"), whatsapp: txt("whatsapp"), images: urls,
+      amenities: fd.getAll("amenities") as string[], phone: txt("phone"), whatsapp: txt("whatsapp"), images: urls, lat: pos ? pos[0] : null, lng: pos ? pos[1] : null,
     };
     const { error } = v ? await supabase.from("properties").update(row).eq("id", v.id) : await supabase.from("properties").insert(row);
     setBusy(false); setStatus("");
@@ -64,10 +68,12 @@ export default function AnnonceForm({ initial }: { initial?: Property }) {
       <div className="two">
         <label>Transaction<select value={tx} onChange={(e) => setTx(e.target.value)}><option value="location">Location</option><option value="vente">Vente</option></select></label>
         <label>Type de bien<select value={type} onChange={(e) => setType(e.target.value)}>{TYPES.map((t) => <option key={t}>{t}</option>)}</select></label>
-        <label>Commune<select name="commune" defaultValue={v?.commune}>{COMMUNES.map((c) => <option key={c}>{c}</option>)}</select></label>
+        <label>Commune<select name="commune" value={commune} onChange={(e) => setCommune(e.target.value)}>{COMMUNES.map((c) => <option key={c}>{c}</option>)}</select></label>
         <label>Quartier<input name="quartier" defaultValue={v?.quartier ?? ""} /></label>
       </div>
       <label>Ruelle ou repère<input name="repere" defaultValue={v?.repere ?? ""} placeholder="Ex. : près de l’église, avenue…" /></label>
+      <label>Position sur la carte (facultative)</label>
+      <LocationPicker value={pos} center={COMMUNE_CENTERS[commune] ?? KIN_CENTER} onChange={setPos} />
       <div className="two">
         <label>Prix en USD{tx === "location" ? " par mois" : ""}<input name="price" type="number" min="1" required defaultValue={v?.price_usd} /></label>
         <label>Surface (m²)<input name="area" type="number" min="0" defaultValue={v?.area_m2 ?? ""} /></label>

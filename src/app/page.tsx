@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
 import PropertyCard from "@/components/PropertyCard";
-import { AMENITIES, COMMUNES, TYPES } from "@/lib/constants";
+import { AMENITIES, COMMUNES, TYPES, price } from "@/lib/constants";
+import MapView from "@/components/MapView";
 import { frError } from "@/lib/errors";
 import ErrorBox from "@/components/ErrorBox";
 import type { Property } from "@/lib/types";
@@ -21,12 +22,16 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
   const q = (sp.q ?? "").replace(/[%,()*\\]/g, "").trim();
   if (q) qy = qy.or(`title.ilike.%${q}%,quartier.ilike.%${q}%,repere.ilike.%${q}%`);
   const ordered = sp.sort === "prix_asc" ? qy.order("price_usd", { ascending: true }) : sp.sort === "prix_desc" ? qy.order("price_usd", { ascending: false }) : qy.order("created_at", { ascending: false });
-  const PAGE = 24;
-  const page = Math.max(1, Math.floor(Number(sp.page)) || 1);
+  const mapMode = sp.vue === "carte";
+  const PAGE = mapMode ? 200 : 24;
+  const page = mapMode ? 1 : Math.max(1, Math.floor(Number(sp.page)) || 1);
   const { data, error, count } = await ordered.range((page - 1) * PAGE, page * PAGE - 1);
   const pages = Math.max(1, Math.ceil((count ?? 0) / PAGE));
   const href = (n: number) => { const u = new URLSearchParams(); for (const [k, v] of Object.entries(sp)) if (v && k !== "page") u.set(k, v); if (n > 1) u.set("page", String(n)); const s = u.toString(); return s ? `/?${s}` : "/"; };
   const list = (data ?? []) as Property[];
+  const vueHref = (v: "liste" | "carte") => { const u = new URLSearchParams(); for (const [k, val] of Object.entries(sp)) if (val && k !== "page" && k !== "vue") u.set(k, val); if (v === "carte") u.set("vue", "carte"); const q = u.toString(); return q ? `/?${q}` : "/"; };
+  const mapItems = list.filter((p) => p.lat !== null && p.lng !== null).map((p) => ({ id: p.id, title: p.title, label: price(p), lat: p.lat as number, lng: p.lng as number, image: p.images[0] ?? null }));
+  const noPos = list.length - mapItems.length;
   return (
     <>
       <section className="hero">
@@ -53,11 +58,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<Rec
         </form>
       </div></section>
       <div className="wrap">
-        <h2>Biens récents</h2>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+          <h2>Biens récents</h2>
+          <div className="seg" role="group" aria-label="Affichage">
+            <Link href={vueHref("liste")} aria-current={!mapMode} className={mapMode ? "" : "on"}>Liste</Link>
+            <Link href={vueHref("carte")} aria-current={mapMode} className={mapMode ? "on" : ""}>Carte</Link>
+          </div>
+        </div>
         {error?.code === "PGRST103" ? <p className="mut">Cette page n’existe pas. <Link href={href(1)}><b>Revenir à la première page</b></Link></p> : error && <ErrorBox e={frError(error)} />}
         {!error && list.length === 0 && <p className="mut">Aucune annonce ne correspond pour le moment.</p>}
-        <div className="grid">{list.map((p) => <PropertyCard key={p.id} p={p} />)}</div>
-        {pages > 1 && <nav className="pager" aria-label="Pagination">
+        {mapMode ? <>
+          <MapView items={mapItems} />
+          {list.length > 0 && noPos > 0 && <p className="mut">{noPos} annonce{noPos > 1 ? "s" : ""} sans position ne figure{noPos > 1 ? "nt" : ""} pas sur la carte. <Link href={vueHref("liste")}><b>Voir la liste</b></Link></p>}
+        </> : <div className="grid">{list.map((p) => <PropertyCard key={p.id} p={p} />)}</div>}
+        {!mapMode && pages > 1 && <nav className="pager" aria-label="Pagination">
           {page > 1 ? <Link className="btn o" href={href(page - 1)}>Précédent</Link> : <span />}
           <span className="mut">Page {page} sur {pages} · {count} annonces</span>
           {page < pages ? <Link className="btn o" href={href(page + 1)}>Suivant</Link> : <span />}
